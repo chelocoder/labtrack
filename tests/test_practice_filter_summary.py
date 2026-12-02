@@ -1,7 +1,5 @@
 import pytest
 
-from test_app import cliente  # Reutiliza el fixture que restaura la lista entre pruebas.
-
 
 @pytest.mark.parametrize(("query", "expected"), [
     pytest.param({"curso": "Base de Datos"}, {"total": 1, "pendientes": 1, "completadas": 0}, id="CP26-curso"),

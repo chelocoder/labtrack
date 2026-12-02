@@ -2,8 +2,6 @@ import pytest
 
 from backend.models import practicas
 
-from test_app import cliente  # Reutiliza el fixture que restaura la lista entre pruebas.
-
 
 @pytest.mark.parametrize(("query", "ids"), [
     pytest.param({"curso": "  BASE de datos  "}, [1], id="CP18-curso"),

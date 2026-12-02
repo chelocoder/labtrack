@@ -1,7 +1,5 @@
 import pytest
 
-from test_app import cliente  # Reutiliza el fixture que restaura la lista entre pruebas.
-
 
 def test_resumen_inicial(cliente):
     respuesta = cliente.get("/api/practicas?resumen=true")
