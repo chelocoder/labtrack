@@ -31,3 +31,10 @@ def test_resumen_refleja_finalizacion(cliente):
 
     assert respuesta.status_code == 200
     assert respuesta.get_json() == {"total": 2, "pendientes": 0, "completadas": 2}
+
+
+def test_filtro_invalido_tiene_prioridad_sobre_resumen_invalido(cliente):
+    respuesta = cliente.get("/api/practicas?estado=desconocido&resumen=incorrecto")
+
+    assert respuesta.status_code == 400
+    assert respuesta.get_json() == {"error": "El estado debe ser pendiente o completada"}
