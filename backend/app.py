@@ -44,12 +44,17 @@ def consultar_practicas():
         if estado not in ("pendiente", "completada"):
             return jsonify({"error": "El estado debe ser pendiente o completada"}), 400
 
-    resultado = [
-        practica for practica in practicas
-        if (curso is None or practica["curso"].casefold() == curso)
-        and (estado is None or practica["completada"] == (estado == "completada"))
-    ]
+    resultado = filter_practices(practicas, curso, estado)
     return responder_consulta(resultado)
+
+
+def filter_practices(records, course, status):
+    """Selecciona prácticas en su orden original con filtros ya normalizados."""
+    return [
+        record for record in records
+        if (course is None or record["curso"].casefold() == course)
+        and (status is None or record["completada"] == (status == "completada"))
+    ]
 
 
 def responder_consulta(registros):
