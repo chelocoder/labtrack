@@ -46,43 +46,48 @@ async function cargarPracticas() {
         }
 
         practicas.forEach(practica => {
-            const tarjeta = document.createElement("article");
-            tarjeta.className = "practica";
-
-            const descripcion = document.createElement("div");
-
-            const titulo = document.createElement("h3");
-            titulo.textContent = practica.titulo;
-
-            const curso = document.createElement("p");
-            curso.textContent = `Curso: ${practica.curso}`;
-
-            const estado = document.createElement("span");
-            estado.textContent = practica.completada
-                ? "Completada"
-                : "Pendiente";
-
-            descripcion.append(titulo, curso, estado);
-            tarjeta.appendChild(descripcion);
-
-            if (!practica.completada) {
-                const boton = document.createElement("button");
-                boton.textContent = "Completar";
-
-                boton.addEventListener("click", async () => {
-                    await completarPractica(practica.id);
-                });
-
-                tarjeta.appendChild(boton);
-            }
-
-            lista.appendChild(tarjeta);
+            lista.appendChild(createPracticeCard(practica, completarPractica));
         });
 
     } catch {
         lista.textContent = "Error al cargar las prácticas.";
         mostrarMensaje(errorConsulta, true);
     }
+}
+
+// Usa document para construir una tarjeta sin insertarla en la lista.
+function createPracticeCard(practice, onComplete) {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "practica";
+
+    const descripcion = document.createElement("div");
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = practice.titulo;
+
+    const curso = document.createElement("p");
+    curso.textContent = `Curso: ${practice.curso}`;
+
+    const estado = document.createElement("span");
+    estado.textContent = practice.completada
+        ? "Completada"
+        : "Pendiente";
+
+    descripcion.append(titulo, curso, estado);
+    tarjeta.appendChild(descripcion);
+
+    if (!practice.completada) {
+        const boton = document.createElement("button");
+        boton.textContent = "Completar";
+
+        boton.addEventListener("click", async () => {
+            await onComplete(practice.id);
+        });
+
+        tarjeta.appendChild(boton);
+    }
+
+    return tarjeta;
 }
 
 async function completarPractica(id) {

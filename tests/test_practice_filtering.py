@@ -1,6 +1,6 @@
 import pytest
 
-from test_app import cliente  # Reutiliza el fixture que restaura la lista entre pruebas.
+from backend.models import practicas
 
 
 @pytest.mark.parametrize(("query", "ids"), [
@@ -30,3 +30,13 @@ def test_filtro_invalido_no_modifica_listado(cliente, query):
     assert respuesta.status_code == 400
     assert respuesta.get_json()["error"]
     assert cliente.get("/api/practicas").get_json() == antes
+
+
+def test_filtrado_conserva_el_orden_original(cliente):
+    assert cliente.patch("/api/practicas/1").status_code == 200
+    practicas.reverse()
+
+    respuesta = cliente.get("/api/practicas", query_string={"estado": "completada"})
+
+    assert respuesta.status_code == 200
+    assert [p["id"] for p in respuesta.get_json()] == [2, 1]

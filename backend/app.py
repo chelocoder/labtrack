@@ -44,25 +44,52 @@ def consultar_practicas():
         if estado not in ("pendiente", "completada"):
             return jsonify({"error": "El estado debe ser pendiente o completada"}), 400
 
-    resultado = [
-        practica for practica in practicas
-        if (curso is None or practica["curso"].casefold() == curso)
-        and (estado is None or practica["completada"] == (estado == "completada"))
-    ]
-    return responder_consulta(resultado)
-
-
-def responder_consulta(registros):
+    resultado = filter_practices(practicas, curso, estado)
     valores = request.args.getlist("resumen")
     if len(valores) > 1 or (valores and valores[0] not in ("true", "false")):
         return jsonify({"error": "El parámetro resumen debe ser true o false"}), 400
 
-    if valores != ["true"]:
-        return jsonify(registros), 200
+    return responder_consulta(resultado, include_summary=valores == ["true"])
 
-    completadas = sum(practica["completada"] for practica in registros)
-    total = len(registros)
-    return jsonify(total=total, pendientes=total - completadas, completadas=completadas), 200
+
+def filter_practices(records, course, status):
+    """Selecciona prácticas en su orden original con filtros ya normalizados."""
+    return [
+        record for record in records
+        if (course is None or record["curso"].casefold() == course)
+        and (status is None or record["completada"] == (status == "completada"))
+    ]
+
+
+def responder_consulta(records, include_summary):
+    if not include_summary:
+        return jsonify(records), 200
+
+    return jsonify(summarize_practices(records)), 200
+
+
+def summarize_practices(records):
+    """Calcula las cantidades por estado de los registros seleccionados."""
+    completed = sum(record["completada"] for record in records)
+    total = len(records)
+    return {"total": total, "pendientes": total - completed, "completadas": completed}
+
+def normalize_required_text(data, fields):
+    """Normaliza los campos obligatorios antes de comprobar sus límites."""
+    normalized = {}
+    for key, label, _ in fields:
+        value = data.get(key)
+        text = value.strip() if isinstance(value, str) else ""
+        if not text:
+            return None, f"{label} es obligatorio"
+        normalized[key] = text
+
+    for key, label, max_length in fields:
+        if len(normalized[key]) > max_length:
+            return None, f"{label} admite como máximo {max_length} caracteres"
+
+    return normalized, None
+
 
 @app.post("/api/practicas")
 def registrar_practica():
@@ -72,30 +99,19 @@ def registrar_practica():
     if not isinstance(datos, dict):
         return jsonify({"error": "Se requiere un objeto JSON válido"}), 400
 
-    titulo = datos.get("titulo")
-    curso = datos.get("curso")
-
-    if not isinstance(titulo, str) or not titulo.strip():
-        return jsonify({"error": "El título es obligatorio"}), 400
-
-    if not isinstance(curso, str) or not curso.strip():
-        return jsonify({"error": "El curso es obligatorio"}), 400
-
-    titulo = titulo.strip()
-    curso = curso.strip()
-
-    if len(titulo) > MAX_TITULO:
-        return jsonify({"error": f"El título admite como máximo {MAX_TITULO} caracteres"}), 400
-
-    if len(curso) > MAX_CURSO:
-        return jsonify({"error": f"El curso admite como máximo {MAX_CURSO} caracteres"}), 400
+    fields, error = normalize_required_text(datos, (
+        ("titulo", "El título", MAX_TITULO),
+        ("curso", "El curso", MAX_CURSO),
+    ))
+    if error is not None:
+        return jsonify({"error": error}), 400
 
     nuevo_id = max((p["id"] for p in practicas), default=0) + 1
 
     nueva_practica = {
         "id": nuevo_id,
-        "titulo": titulo,
-        "curso": curso,
+        "titulo": fields["titulo"],
+        "curso": fields["curso"],
         "completada": False
     }
 
