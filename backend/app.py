@@ -45,7 +45,11 @@ def consultar_practicas():
             return jsonify({"error": "El estado debe ser pendiente o completada"}), 400
 
     resultado = filter_practices(practicas, curso, estado)
-    return responder_consulta(resultado)
+    valores = request.args.getlist("resumen")
+    if len(valores) > 1 or (valores and valores[0] not in ("true", "false")):
+        return jsonify({"error": "El parámetro resumen debe ser true o false"}), 400
+
+    return responder_consulta(resultado, include_summary=valores == ["true"])
 
 
 def filter_practices(records, course, status):
@@ -57,17 +61,18 @@ def filter_practices(records, course, status):
     ]
 
 
-def responder_consulta(registros):
-    valores = request.args.getlist("resumen")
-    if len(valores) > 1 or (valores and valores[0] not in ("true", "false")):
-        return jsonify({"error": "El parámetro resumen debe ser true o false"}), 400
+def responder_consulta(records, include_summary):
+    if not include_summary:
+        return jsonify(records), 200
 
-    if valores != ["true"]:
-        return jsonify(registros), 200
+    return jsonify(summarize_practices(records)), 200
 
-    completadas = sum(practica["completada"] for practica in registros)
-    total = len(registros)
-    return jsonify(total=total, pendientes=total - completadas, completadas=completadas), 200
+
+def summarize_practices(records):
+    """Calcula las cantidades por estado de los registros seleccionados."""
+    completed = sum(record["completada"] for record in records)
+    total = len(records)
+    return {"total": total, "pendientes": total - completed, "completadas": completed}
 
 @app.post("/api/practicas")
 def registrar_practica():
