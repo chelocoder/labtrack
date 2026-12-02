@@ -209,3 +209,27 @@ def test_resumen_de_coleccion_vacia_conserva_contrato(cliente):
     assert resumen.status_code == listado.status_code == 200
     assert resumen.get_json() == {"total": 0, "pendientes": 0, "completadas": 0}
     assert listado.get_json() == []
+
+
+@pytest.mark.parametrize(
+    ("datos", "mensaje"),
+    [
+        pytest.param({"titulo": "A" * 121, "curso": ""}, "El curso es obligatorio",
+                     id="titulo-largo-curso-vacio"),
+        pytest.param({"titulo": "", "curso": "B" * 81}, "El título es obligatorio",
+                     id="titulo-vacio-curso-largo"),
+        pytest.param({"titulo": "", "curso": ""}, "El título es obligatorio",
+                     id="ambos-vacios"),
+        pytest.param({}, "El título es obligatorio", id="ambos-ausentes"),
+        pytest.param({"titulo": "A" * 121, "curso": "B" * 81},
+                     "El título admite como máximo 120 caracteres", id="ambos-excedidos"),
+    ],
+)
+def test_prioridad_de_validaciones_de_registro(cliente, datos, mensaje):
+    anterior = cliente.get("/api/practicas").get_json()
+
+    respuesta = cliente.post("/api/practicas", json=datos)
+
+    assert respuesta.status_code == 400
+    assert respuesta.get_json() == {"error": mensaje}
+    assert cliente.get("/api/practicas").get_json() == anterior
